@@ -1,0 +1,64 @@
+{
+  "payload": {
+    "export": "cart-transform-run",
+    "target": "cart.transform.run",
+    "input": {
+      "cart": {
+        "lines": [
+          {
+            "id": "gid://shopify/CartLine/1",
+            "quantity": 1,
+            "shippingProtection": {
+              "value": "Standard Protection [ +$20.00 ]"
+            },
+            "signatureRequired": {
+              "value": "Signature Required [ +$5.00 ]"
+            },
+            "fragileHandling": null,
+            "cost": {
+              "amountPerQuantity": {
+                "amount": "50.00",
+                "currencyCode": "USD"
+              }
+            },
+            "merchandise": {
+              "id": "gid://shopify/ProductVariant/123456789"
+            }
+          }
+        ]
+      }
+    },
+    "output": {
+      "operations": [
+        {
+          "lineUpdate": {
+            "cartLineId": "gid://shopify/CartLine/1",
+            "price": {
+              "adjustment": {
+                "fixedPricePerUnit": {
+                  "amount": "75.00"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "expectedOutput": {
+      "operations": [
+        {
+          "lineUpdate": {
+            "cartLineId": "gid://shopify/CartLine/1",
+            "price": {
+              "adjustment": {
+                "fixedPricePerUnit": {
+                  "amount": "75.00"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

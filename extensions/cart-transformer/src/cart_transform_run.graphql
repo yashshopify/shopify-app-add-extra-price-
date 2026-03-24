@@ -1,0 +1,28 @@
+query CartTransformRunInput {
+  cart {
+    lines {
+      id
+      quantity
+      shippingProtection: attribute(key: "Shipping Protection") {
+        value
+      }
+      signatureRequired: attribute(key: "Signature Required") {
+        value
+      }
+      fragileHandling: attribute(key: "Fragile Handling") {
+        value
+      }
+      cost {
+        amountPerQuantity {
+          amount
+          currencyCode
+        }
+      }
+      merchandise {
+        ... on ProductVariant {
+          id
+        }
+      }
+    }
+  }
+}

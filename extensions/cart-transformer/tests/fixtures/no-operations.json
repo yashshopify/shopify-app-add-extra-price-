@@ -1,0 +1,34 @@
+{
+  "payload": {
+    "export": "cart-transform-run",
+    "target": "cart.transform.run",
+    "input": {
+      "cart": {
+        "lines": [
+          {
+            "id": "gid://shopify/CartLine/1",
+            "quantity": 1,
+            "shippingProtection": null,
+            "signatureRequired": null,
+            "fragileHandling": null,
+            "cost": {
+              "amountPerQuantity": {
+                "amount": "50.00",
+                "currencyCode": "USD"
+              }
+            },
+            "merchandise": {
+              "id": "gid://shopify/ProductVariant/47863223451786"
+            }
+          }
+        ]
+      }
+    },
+    "output": {
+      "operations": []
+    },
+    "expectedOutput": {
+      "operations": []
+    }
+  }
+}

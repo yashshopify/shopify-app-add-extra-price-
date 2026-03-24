@@ -1,0 +1,325 @@
+{% assign opt1_label = block.settings.option1_label | default: 'Basic Protection' %}
+{% assign opt1_desc  = block.settings.option1_desc  | default: 'Covers damage during transit' %}
+{% assign opt1_price = block.settings.option1_price | default: 10 %}
+{% assign opt1_price_formatted = opt1_price | times: 100 | money %}
+
+{% assign opt2_label = block.settings.option2_label | default: 'Standard Protection' %}
+{% assign opt2_desc  = block.settings.option2_desc  | default: 'Covers damage + theft' %}
+{% assign opt2_price = block.settings.option2_price | default: 20 %}
+{% assign opt2_price_formatted = opt2_price | times: 100 | money %}
+
+{% assign opt3_label = block.settings.option3_label | default: 'Premium Protection' %}
+{% assign opt3_desc  = block.settings.option3_desc  | default: 'Full coverage including loss' %}
+{% assign opt3_price = block.settings.option3_price | default: 30 %}
+{% assign opt3_price_formatted = opt3_price | times: 100 | money %}
+
+{% assign cb1_label = block.settings.checkbox1_label | default: 'Signature Required' %}
+{% assign cb1_desc  = block.settings.checkbox1_desc  | default: 'Someone must sign upon delivery' %}
+{% assign cb1_price = block.settings.checkbox1_price | default: 5 %}
+{% assign cb1_price_formatted = cb1_price | times: 100 | money %}
+
+{% assign cb2_label = block.settings.checkbox2_label | default: 'Fragile Handling' %}
+{% assign cb2_desc  = block.settings.checkbox2_desc  | default: 'Extra care for fragile items' %}
+{% assign cb2_price = block.settings.checkbox2_price | default: 8 %}
+{% assign cb2_price_formatted = cb2_price | times: 100 | money %}
+
+<div
+  class="shipping-protection-block"
+  id="shipping-protection-{{ block.id }}"
+  style="margin: 12px 0;"
+>
+
+  <p style="margin: 0 0 8px; font-size: 13px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: #555;">Shipping Care Protection</p>
+
+  <div style="display: flex; flex-direction: column; gap: 6px;">
+
+    <label
+      class="sp-option"
+      data-price="0"
+      data-value=""
+      style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e0e0e0;border-radius:6px;cursor:pointer;background:#fff;transition:border-color .15s,background .15s;"
+    >
+      <input type="radio" name="sp-{{ block.id }}" value="" checked
+        style="width:16px;height:16px;cursor:pointer;accent-color:#000;flex-shrink:0;" />
+      <span style="flex:1;font-size:14px;color:#555;">No protection</span>
+    </label>
+
+    <label
+      class="sp-option"
+      data-price="{{ opt1_price }}"
+      data-value="{{ opt1_label }} [ +${{ opt1_price | append: '.00' }} ]"
+      style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e0e0e0;border-radius:6px;cursor:pointer;background:#fff;transition:border-color .15s,background .15s;"
+    >
+      <input type="radio" name="sp-{{ block.id }}" value="{{ opt1_price }}"
+        style="width:16px;height:16px;cursor:pointer;accent-color:#000;flex-shrink:0;" />
+      <span style="flex:1;">
+        <span style="display:block;font-size:14px;font-weight:500;">{{ opt1_label }}</span>
+        <span style="display:block;font-size:12px;color:#888;margin-top:1px;">{{ opt1_desc }}</span>
+      </span>
+      <strong style="font-size:14px;white-space:nowrap;">+{{ opt1_price_formatted }}</strong>
+    </label>
+
+    <label
+      class="sp-option"
+      data-price="{{ opt2_price }}"
+      data-value="{{ opt2_label }} [ +${{ opt2_price | append: '.00' }} ]"
+      style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e0e0e0;border-radius:6px;cursor:pointer;background:#fff;transition:border-color .15s,background .15s;"
+    >
+      <input type="radio" name="sp-{{ block.id }}" value="{{ opt2_price }}"
+        style="width:16px;height:16px;cursor:pointer;accent-color:#000;flex-shrink:0;" />
+      <span style="flex:1;">
+        <span style="display:block;font-size:14px;font-weight:500;">{{ opt2_label }}</span>
+        <span style="display:block;font-size:12px;color:#888;margin-top:1px;">{{ opt2_desc }}</span>
+      </span>
+      <strong style="font-size:14px;white-space:nowrap;">+{{ opt2_price_formatted }}</strong>
+    </label>
+
+    <label
+      class="sp-option"
+      data-price="{{ opt3_price }}"
+      data-value="{{ opt3_label }} [ +${{ opt3_price | append: '.00' }} ]"
+      style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e0e0e0;border-radius:6px;cursor:pointer;background:#fff;transition:border-color .15s,background .15s;"
+    >
+      <input type="radio" name="sp-{{ block.id }}" value="{{ opt3_price }}"
+        style="width:16px;height:16px;cursor:pointer;accent-color:#000;flex-shrink:0;" />
+      <span style="flex:1;">
+        <span style="display:block;font-size:14px;font-weight:500;">{{ opt3_label }}</span>
+        <span style="display:block;font-size:12px;color:#888;margin-top:1px;">{{ opt3_desc }}</span>
+      </span>
+      <strong style="font-size:14px;white-space:nowrap;">+{{ opt3_price_formatted }}</strong>
+    </label>
+
+  </div>
+
+  <p style="margin: 14px 0 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: #555;">Additional Options</p>
+
+  <div style="display: flex; flex-direction: column; gap: 6px;">
+
+    <label
+      class="sp-checkbox"
+      id="sp-cb1-{{ block.id }}"
+      data-key="Signature Required"
+      data-price="{{ cb1_price }}"
+      data-value="{{ cb1_label }} [ +${{ cb1_price | append: '.00' }} ]"
+      style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e0e0e0;border-radius:6px;cursor:pointer;background:#fff;transition:border-color .15s,background .15s;"
+    >
+      <input type="checkbox" id="sp-cb1-input-{{ block.id }}"
+        style="width:16px;height:16px;cursor:pointer;accent-color:#000;flex-shrink:0;" />
+      <span style="flex:1;">
+        <span style="display:block;font-size:14px;font-weight:500;">{{ cb1_label }}</span>
+        <span style="display:block;font-size:12px;color:#888;margin-top:1px;">{{ cb1_desc }}</span>
+      </span>
+      <strong style="font-size:14px;white-space:nowrap;">+{{ cb1_price_formatted }}</strong>
+    </label>
+
+    <label
+      class="sp-checkbox"
+      id="sp-cb2-{{ block.id }}"
+      data-key="Fragile Handling"
+      data-price="{{ cb2_price }}"
+      data-value="{{ cb2_label }} [ +${{ cb2_price | append: '.00' }} ]"
+      style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e0e0e0;border-radius:6px;cursor:pointer;background:#fff;transition:border-color .15s,background .15s;"
+    >
+      <input type="checkbox" id="sp-cb2-input-{{ block.id }}"
+        style="width:16px;height:16px;cursor:pointer;accent-color:#000;flex-shrink:0;" />
+      <span style="flex:1;">
+        <span style="display:block;font-size:14px;font-weight:500;">{{ cb2_label }}</span>
+        <span style="display:block;font-size:12px;color:#888;margin-top:1px;">{{ cb2_desc }}</span>
+      </span>
+      <strong style="font-size:14px;white-space:nowrap;">+{{ cb2_price_formatted }}</strong>
+    </label>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  var container = document.getElementById('shipping-protection-{{ block.id }}');
+  if (!container) return;
+
+  function getProductForm() {
+    return (
+      container.closest('form[action="/cart/add"]') ||
+      document.querySelector('form[action="/cart/add"]')
+    );
+  }
+
+  function setProperty(form, key, value) {
+    var existing = form.querySelector('input[name="properties[' + key + ']"]');
+    if (value) {
+      if (!existing) {
+        var input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'properties[' + key + ']';
+        input.value = value;
+        form.appendChild(input);
+      } else {
+        existing.value = value;
+      }
+    } else {
+      if (existing) existing.remove();
+    }
+  }
+
+  function highlightSelected(selectedLabel) {
+    container.querySelectorAll('.sp-option').forEach(function (label) {
+      label.style.borderColor = '#e0e0e0';
+      label.style.background = '#fff';
+    });
+    if (selectedLabel) {
+      selectedLabel.style.borderColor = '#000';
+      selectedLabel.style.background = '#f5f5f5';
+    }
+  }
+
+  function highlightCheckbox(labelEl, checked) {
+    labelEl.style.borderColor = checked ? '#000' : '#e0e0e0';
+    labelEl.style.background  = checked ? '#f5f5f5' : '#fff';
+  }
+
+  // Radio buttons — Shipping Protection tier
+  container.querySelectorAll('input[type="radio"]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      var form = getProductForm();
+      if (!form) return;
+      var label = radio.closest('label');
+      var propertyValue = label ? label.dataset.value : '';
+      setProperty(form, 'Shipping Protection', propertyValue || null);
+      highlightSelected(propertyValue ? label : null);
+    });
+  });
+
+  // Checkboxes — independent add-ons
+  container.querySelectorAll('.sp-checkbox').forEach(function (labelEl) {
+    var checkbox = labelEl.querySelector('input[type="checkbox"]');
+    if (!checkbox) return;
+    checkbox.addEventListener('change', function () {
+      var form = getProductForm();
+      if (!form) return;
+      var key   = labelEl.dataset.key;
+      var value = checkbox.checked ? labelEl.dataset.value : null;
+      setProperty(form, key, value);
+      highlightCheckbox(labelEl, checkbox.checked);
+    });
+  });
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Shipping Protection",
+  "target": "section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Protection Option 1"
+    },
+    {
+      "type": "text",
+      "id": "option1_label",
+      "label": "Label",
+      "default": "Basic Protection"
+    },
+    {
+      "type": "text",
+      "id": "option1_desc",
+      "label": "Description",
+      "default": "Covers damage during transit"
+    },
+    {
+      "type": "number",
+      "id": "option1_price",
+      "label": "Price (in store currency)",
+      "default": 10
+    },
+    {
+      "type": "header",
+      "content": "Protection Option 2"
+    },
+    {
+      "type": "text",
+      "id": "option2_label",
+      "label": "Label",
+      "default": "Standard Protection"
+    },
+    {
+      "type": "text",
+      "id": "option2_desc",
+      "label": "Description",
+      "default": "Covers damage + theft"
+    },
+    {
+      "type": "number",
+      "id": "option2_price",
+      "label": "Price (in store currency)",
+      "default": 20
+    },
+    {
+      "type": "header",
+      "content": "Protection Option 3"
+    },
+    {
+      "type": "text",
+      "id": "option3_label",
+      "label": "Label",
+      "default": "Premium Protection"
+    },
+    {
+      "type": "text",
+      "id": "option3_desc",
+      "label": "Description",
+      "default": "Full coverage including loss"
+    },
+    {
+      "type": "number",
+      "id": "option3_price",
+      "label": "Price (in store currency)",
+      "default": 30
+    },
+    {
+      "type": "header",
+      "content": "Checkbox 1"
+    },
+    {
+      "type": "text",
+      "id": "checkbox1_label",
+      "label": "Label",
+      "default": "Signature Required"
+    },
+    {
+      "type": "text",
+      "id": "checkbox1_desc",
+      "label": "Description",
+      "default": "Someone must sign upon delivery"
+    },
+    {
+      "type": "number",
+      "id": "checkbox1_price",
+      "label": "Price (in store currency)",
+      "default": 5
+    },
+    {
+      "type": "header",
+      "content": "Checkbox 2"
+    },
+    {
+      "type": "text",
+      "id": "checkbox2_label",
+      "label": "Label",
+      "default": "Fragile Handling"
+    },
+    {
+      "type": "text",
+      "id": "checkbox2_desc",
+      "label": "Description",
+      "default": "Extra care for fragile items"
+    },
+    {
+      "type": "number",
+      "id": "checkbox2_price",
+      "label": "Price (in store currency)",
+      "default": 8
+    }
+  ]
+}
+{% endschema %}
