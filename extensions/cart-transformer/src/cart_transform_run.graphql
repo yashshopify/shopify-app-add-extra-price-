@@ -12,6 +12,12 @@ query CartTransformRunInput {
       fragileHandling: attribute(key: "Fragile Handling") {
         value
       }
+      seatOptionsTotal: attribute(key: "Seat Options Total") {
+        value
+      }
+      baseConfigTotal: attribute(key: "Base Config Total") {
+        value
+      }
       cost {
         amountPerQuantity {
           amount

@@ -28,12 +28,14 @@ export function cartTransformRun(input) {
     const merchandise = line.merchandise;
     if (!("id" in merchandise)) continue;
 
-    // Sum amounts from all three add-on properties
-    const protectionAmount = parseAmount(line.shippingProtection?.value);
-    const signatureAmount  = parseAmount(line.signatureRequired?.value);
-    const fragileAmount    = parseAmount(line.fragileHandling?.value);
+    // Sum amounts from all add-on properties
+    const protectionAmount  = parseAmount(line.shippingProtection?.value);
+    const signatureAmount   = parseAmount(line.signatureRequired?.value);
+    const fragileAmount     = parseAmount(line.fragileHandling?.value);
+    const seatOptionsAmount = parseAmount(line.seatOptionsTotal?.value);
+    const baseConfigAmount  = parseAmount(line.baseConfigTotal?.value);
 
-    const totalExtra = protectionAmount + signatureAmount + fragileAmount;
+    const totalExtra = protectionAmount + signatureAmount + fragileAmount + seatOptionsAmount + baseConfigAmount;
     if (totalExtra <= 0) continue;
 
     const originalAmount = parseFloat(line.cost.amountPerQuantity.amount);

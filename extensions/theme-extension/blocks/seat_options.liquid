@@ -1,0 +1,428 @@
+{% assign side_driver_label = block.settings.side_driver_label | default: 'Driver' %}
+{% assign side_driver_price = block.settings.side_driver_price | default: 844 %}
+{% assign side_passenger_label = block.settings.side_passenger_label | default: 'Passenger' %}
+{% assign side_passenger_price = block.settings.side_passenger_price | default: 844 %}
+{% assign side_driver_price_formatted = side_driver_price | times: 100 | money %}
+{% assign side_passenger_price_formatted = side_passenger_price | times: 100 | money %}
+{% assign options_prefix = block.settings.option_property_prefix | default: 'Option' %}
+{% assign option_rows = block.settings.options_matrix | newline_to_br | split: '<br />' %}
+
+<style>
+  #seat-options-{{ block.id }} .so-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #d6d1cc;
+    background: #fff;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color .15s, background .15s;
+    box-sizing: border-box;
+  }
+  #seat-options-{{ block.id }} .so-btn:hover {
+    border-color: #999;
+  }
+  #seat-options-{{ block.id }} .so-btn.so-selected {
+    border-color: #272727;
+    background: #efe9e4;
+  }
+  #seat-options-{{ block.id }} .so-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    background: #f7f7f7;
+    border-color: #ddd;
+  }
+  /* Checkbox-style indicator */
+  #seat-options-{{ block.id }} .so-check {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #aaa;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color .15s;
+    border-radius: 3px;
+  }
+  #seat-options-{{ block.id }} .so-btn.so-selected .so-check {
+    border-color: #272727;
+    background: #272727;
+  }
+  #seat-options-{{ block.id }} .so-check-mark {
+    width: 9px;
+    height: 6px;
+    border-left: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    transform: rotate(-45deg);
+    display: none;
+    margin-top: -1px;
+  }
+  #seat-options-{{ block.id }} .so-btn.so-selected .so-check-mark { display: block; }
+  #seat-options-{{ block.id }} .so-btn-label {
+    flex: 1;
+    font-size: 13px;
+    color: #222;
+    line-height: 1.2;
+  }
+  #seat-options-{{ block.id }} .so-btn-price {
+    font-size: 12px;
+    color: #777;
+    white-space: nowrap;
+  }
+  #seat-options-{{ block.id }} .so-section-title {
+    margin: 0 0 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: #444;
+  }
+  #seat-options-{{ block.id }} .so-option-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid #e3ded8;
+    margin-bottom: 4px;
+    cursor: default;
+    user-select: none;
+  }
+  #seat-options-{{ block.id }} .so-option-name {
+    font-size: 13px;
+    color: #222;
+  }
+  #seat-options-{{ block.id }} .so-toggle {
+    display: none;
+  }
+  #seat-options-{{ block.id }} .so-option-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 4px 0 8px;
+  }
+</style>
+
+<div id="seat-options-{{ block.id }}" style="margin: 16px 0; font-family: inherit;">
+
+  <p class="so-section-title">Side</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:16px;">
+    <button type="button" class="so-btn so-side-btn"
+      data-side-type="driver"
+      data-price="{{ side_driver_price }}"
+      data-prop-key="Side: {{ side_driver_label }}"
+      data-prop-value="Yes [ +${{ side_driver_price | append: '.00' }} ]">
+      <span class="so-check"><span class="so-check-mark"></span></span>
+      <span class="so-btn-label">{{ side_driver_label }}</span>
+      <span class="so-btn-price">+{{ side_driver_price_formatted }}</span>
+    </button>
+    <button type="button" class="so-btn so-side-btn"
+      data-side-type="passenger"
+      data-price="{{ side_passenger_price }}"
+      data-prop-key="Side: {{ side_passenger_label }}"
+      data-prop-value="Yes [ +${{ side_passenger_price | append: '.00' }} ]">
+      <span class="so-check"><span class="so-check-mark"></span></span>
+      <span class="so-btn-label">{{ side_passenger_label }}</span>
+      <span class="so-btn-price">+{{ side_passenger_price_formatted }}</span>
+    </button>
+  </div>
+
+  <p class="so-section-title">Options</p>
+  <div>
+    {% for row in option_rows %}
+      {% assign row_clean = row | strip %}
+      {% if row_clean != blank %}
+        {% assign parts = row_clean | split: '|' %}
+        {% assign option_label = parts[0] | default: '' | strip %}
+        {% assign option_driver_price = parts[1] | default: '0' | strip | plus: 0 %}
+        {% assign option_passenger_price = parts[2] | default: '0' | strip | plus: 0 %}
+        {% assign option_driver_price_formatted = option_driver_price | times: 100 | money %}
+        {% assign option_passenger_price_formatted = option_passenger_price | times: 100 | money %}
+
+        {% if option_label != blank %}
+          <div class="so-option-wrap" style="margin-bottom:4px;">
+            <div class="so-option-header">
+              <span class="so-option-name">{{ option_label }}</span>
+              <span class="so-toggle">+</span>
+            </div>
+            <div class="so-option-grid" style="display:grid;">
+              <button type="button" class="so-btn so-option-btn"
+                data-option-name="{{ options_prefix }}: {{ option_label }}"
+                data-side-type="driver"
+                data-price="{{ option_driver_price }}"
+                data-prop-key="{{ options_prefix }}: {{ option_label }} — Driver Side"
+                data-prop-value="Yes [ +${{ option_driver_price | append: '.00' }} ]">
+                <span class="so-check"><span class="so-check-mark"></span></span>
+                <span class="so-btn-label">Driver Side</span>
+                <span class="so-btn-price">+{{ option_driver_price_formatted }}</span>
+              </button>
+              <button type="button" class="so-btn so-option-btn"
+                data-option-name="{{ options_prefix }}: {{ option_label }}"
+                data-side-type="passenger"
+                data-price="{{ option_passenger_price }}"
+                data-prop-key="{{ options_prefix }}: {{ option_label }} — Passenger Side"
+                data-prop-value="Yes [ +${{ option_passenger_price | append: '.00' }} ]">
+                <span class="so-check"><span class="so-check-mark"></span></span>
+                <span class="so-btn-label">Passenger Side</span>
+                <span class="so-btn-price">+{{ option_passenger_price_formatted }}</span>
+              </button>
+            </div>
+          </div>
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var blockId = '{{ block.id }}';
+  var container = document.getElementById('seat-options-' + blockId);
+  if (!container) return;
+
+  var sidePrice = 0;
+  var sideSelections = {};
+  var optionPrices = {};
+  var optionValues = {};
+
+  function getProductForm() {
+    return (
+      container.closest('form[action*="/cart/add"]') ||
+      document.querySelector('form[action*="/cart/add"]')
+    );
+  }
+
+  function setProperty(form, key, value) {
+    var name = 'properties[' + key + ']';
+    var existing = form.querySelector('input[name="' + name + '"]');
+    if (value) {
+      if (!existing) {
+        var inp = document.createElement('input');
+        inp.type = 'hidden';
+        inp.name = name;
+        inp.value = value;
+        form.appendChild(inp);
+      } else {
+        existing.value = value;
+      }
+    } else if (existing) {
+      existing.remove();
+    }
+  }
+
+  function computeTotal() {
+    var total = sidePrice;
+    Object.keys(optionPrices).forEach(function (k) { total += optionPrices[k]; });
+    return total;
+  }
+
+  function syncProperties() {
+    var form = getProductForm();
+    if (!form) return;
+
+    // Side selections as separate properties (both can be selected)
+    Object.keys(sideSelections).forEach(function (k) {
+      setProperty(form, k, sideSelections[k]);
+    });
+
+    Object.keys(optionValues).forEach(function (k) {
+      setProperty(form, k, optionValues[k]);
+    });
+    var total = computeTotal();
+    setProperty(form, 'Seat Options Total',
+      total > 0 ? ('Seat Options [ +$' + total.toFixed(2) + ' ]') : null
+    );
+  }
+
+  // ─── Fetch / XHR interceptor ───────────────────────────────────────────────
+  if (!window.__soFetchPatched) {
+    window.__soFetchPatched = true;
+    var origFetch = window.fetch;
+    window.fetch = function (resource, options) {
+      var url = (typeof resource === 'string') ? resource : (resource && resource.url) || '';
+      if (url.indexOf('/cart/add') !== -1) {
+        options = options || {};
+        try {
+          var body = options.body;
+          var props = collectActiveProperties();
+          if (body instanceof FormData) {
+            Object.keys(props).forEach(function (k) { body.set('properties[' + k + ']', props[k]); });
+          } else if (typeof body === 'string') {
+            try {
+              var parsed = JSON.parse(body);
+              if (Object.keys(props).length > 0) {
+                parsed.properties = Object.assign({}, parsed.properties || {}, props);
+                options.body = JSON.stringify(parsed);
+              }
+            } catch (e) { /* not JSON */ }
+          }
+        } catch (e) { /* never break */ }
+      }
+      return origFetch.call(this, resource, options);
+    };
+    var OrigXHR = window.XMLHttpRequest;
+    var origOpen = OrigXHR.prototype.open;
+    var origSend = OrigXHR.prototype.send;
+    OrigXHR.prototype.open = function (method, url) {
+      this._soUrl = url || '';
+      return origOpen.apply(this, arguments);
+    };
+    OrigXHR.prototype.send = function (body) {
+      if (this._soUrl && this._soUrl.indexOf('/cart/add') !== -1 && body instanceof FormData) {
+        try {
+          var props = collectActiveProperties();
+          Object.keys(props).forEach(function (k) { body.set('properties[' + k + ']', props[k]); });
+        } catch (e) { /* never break */ }
+      }
+      return origSend.call(this, body);
+    };
+  }
+
+  function collectActiveProperties() {
+    var props = {};
+    Object.keys(sideSelections).forEach(function (k) {
+      if (sideSelections[k]) props[k] = sideSelections[k];
+    });
+    Object.keys(optionValues).forEach(function (k) {
+      if (optionValues[k]) props[k] = optionValues[k];
+    });
+    var total = computeTotal();
+    if (total > 0) props['Seat Options Total'] = 'Seat Options [ +$' + total.toFixed(2) + ' ]';
+    return props;
+  }
+
+  // Enable/disable options based on selected sides:
+  // - none selected => disable all options
+  // - only driver => enable only driver option buttons
+  // - only passenger => enable only passenger option buttons
+  // - both => enable both
+  function refreshOptionAvailability() {
+    var driverSelected = false;
+    var passengerSelected = false;
+
+    container.querySelectorAll('.so-side-btn.so-selected').forEach(function (btn) {
+      if (btn.dataset.sideType === 'driver') driverSelected = true;
+      if (btn.dataset.sideType === 'passenger') passengerSelected = true;
+    });
+
+    container.querySelectorAll('.so-option-btn').forEach(function (btn) {
+      var sideType = btn.dataset.sideType;
+      var shouldEnable =
+        (driverSelected && passengerSelected) ||
+        (driverSelected && sideType === 'driver') ||
+        (passengerSelected && sideType === 'passenger');
+
+      if (!shouldEnable) {
+        btn.disabled = true;
+        if (btn.classList.contains('so-selected')) {
+          btn.classList.remove('so-selected');
+          var key = btn.dataset.propKey;
+          if (key) {
+            delete optionPrices[key];
+            delete optionValues[key];
+          }
+        }
+      } else {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  // ─── Side buttons — checkbox toggle (Driver + Passenger both allowed) ─────
+  container.querySelectorAll('.so-side-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var isSelected = btn.classList.contains('so-selected');
+      if (isSelected) {
+        btn.classList.remove('so-selected');
+        var key = btn.dataset.propKey;
+        if (key) delete sideSelections[key];
+        sidePrice = sidePrice - (parseFloat(btn.dataset.price) || 0);
+      } else {
+        btn.classList.add('so-selected');
+        var add = parseFloat(btn.dataset.price) || 0;
+        sidePrice = sidePrice + add;
+        var k = btn.dataset.propKey;
+        var v = btn.dataset.propValue;
+        if (k) sideSelections[k] = v || null;
+      }
+      refreshOptionAvailability();
+      syncProperties();
+    });
+  });
+
+  // ─── Option buttons — checkbox toggle (Driver + Passenger both allowed) ───
+  container.querySelectorAll('.so-option-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (btn.disabled) return;
+      var isSelected = btn.classList.contains('so-selected');
+      if (isSelected) {
+        btn.classList.remove('so-selected');
+        var propKey = btn.dataset.propKey;
+        if (propKey) {
+          delete optionPrices[propKey];
+          delete optionValues[propKey];
+        }
+      } else {
+        btn.classList.add('so-selected');
+        var pk = btn.dataset.propKey;
+        if (pk) {
+          optionPrices[pk] = parseFloat(btn.dataset.price) || 0;
+          optionValues[pk] = btn.dataset.propValue || null;
+        }
+      }
+      syncProperties();
+    });
+  });
+
+  // Initial state: no side selected => all option buttons disabled
+  refreshOptionAvailability();
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Seat options",
+  "target": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "side_driver_label",
+      "label": "Driver label",
+      "default": "Driver"
+    },
+    {
+      "type": "number",
+      "id": "side_driver_price",
+      "label": "Driver price",
+      "default": 844
+    },
+    {
+      "type": "text",
+      "id": "side_passenger_label",
+      "label": "Passenger label",
+      "default": "Passenger"
+    },
+    {
+      "type": "number",
+      "id": "side_passenger_price",
+      "label": "Passenger price",
+      "default": 844
+    },
+    {
+      "type": "text",
+      "id": "option_property_prefix",
+      "label": "Option property key prefix",
+      "default": "Option"
+    },
+    {
+      "type": "textarea",
+      "id": "options_matrix",
+      "label": "Options (Label|Driver Price|Passenger Price — one per line)",
+      "default": "High Resilience Foam Upgrade|90|90\nSeat Heater|175|175\nSeat Massage|195|195\nManual Lumbar Support|95|95\nPower Lumbar Support|195|195\nPower Recline Upgrade|349|349\nSeven Spring Seat Frame Bottom|75|75"
+    }
+  ]
+}
+{% endschema %}

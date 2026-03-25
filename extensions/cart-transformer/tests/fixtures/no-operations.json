@@ -11,6 +11,8 @@
             "shippingProtection": null,
             "signatureRequired": null,
             "fragileHandling": null,
+            "seatOptionsTotal": null,
+            "baseConfigTotal": null,
             "cost": {
               "amountPerQuantity": {
                 "amount": "50.00",

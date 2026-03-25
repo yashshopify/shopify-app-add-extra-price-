@@ -11,10 +11,12 @@
             "shippingProtection": {
               "value": "Standard Protection [ +$20.00 ]"
             },
-            "signatureRequired": {
-              "value": "Signature Required [ +$5.00 ]"
-            },
-            "fragileHandling": null,
+                "signatureRequired": {
+                  "value": "Signature Required [ +$5.00 ]"
+                },
+                "fragileHandling": null,
+                "seatOptionsTotal": null,
+                "baseConfigTotal": null,
             "cost": {
               "amountPerQuantity": {
                 "amount": "50.00",

@@ -1,0 +1,433 @@
+{%- comment -%}
+  Dependent base configurator (Shop4Seats-style).
+  Shopify-standard: keep schema settings <= 6 by using one JSON textarea config.
+{%- endcomment -%}
+
+{% assign cfg_raw = block.settings.config_json | default: '' %}
+{% assign prop_prefix = block.settings.property_prefix | default: 'Base Config' %}
+
+<div id="base-configurator-{{ block.id }}" style="margin:16px 0; font-family: inherit;">
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:10px;">
+    <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#444;">
+      {{ block.settings.title | default: 'Base configurator' }}
+    </p>
+    <p id="bc-hint-{{ block.id }}" style="margin:0;font-size:12px;color:#777;"></p>
+  </div>
+
+  <div id="bc-form-{{ block.id }}"></div>
+</div>
+
+<script>
+(function () {
+  var blockId = '{{ block.id }}';
+  var container = document.getElementById('base-configurator-' + blockId);
+  var mount = document.getElementById('bc-form-' + blockId);
+  var hintEl = document.getElementById('bc-hint-' + blockId);
+  if (!container || !mount) return;
+
+  var PROPERTY_PREFIX = {{ prop_prefix | json }};
+  var CONFIG_RAW = {{ cfg_raw | json }};
+
+  function safeJsonParse(str) {
+    try { return JSON.parse(str); } catch (e) { return null; }
+  }
+
+  // Default config matches the table you pasted (can be edited in Theme Editor)
+  var DEFAULT_CONFIG = {
+    fields: [
+      {
+        id: "need_base",
+        type: "select",
+        label: "Do you need a base?",
+        options: [
+          { label: "-- Please Select --", value: "" },
+          { label: "Yes", value: "Yes" },
+          { label: "No Thank You", value: "No Thank You" }
+        ]
+      },
+      {
+        id: "motorhome_type",
+        type: "radio",
+        label: "MOTORHOME TYPE:",
+        options: [
+          { label: "CLASS A MOTOR HOME", value: "CLASS A" },
+          { label: "CLASS C MOTOR HOME", value: "CLASS C" }
+        ]
+      },
+      {
+        id: "seat_position",
+        type: "select",
+        label: "SEAT POSITION:",
+        visibleWhen: [{ field: "need_base", equals: "Yes" }],
+        options: [
+          { label: "-- Please Select --", value: "" },
+          { label: "Front Driver or Passenger", value: "Front" },
+          { label: "Middle and Rear", value: "MiddleRear" }
+        ]
+      },
+      {
+        id: "manual_or_power",
+        type: "select",
+        label: "MANUAL OR POWER BASE?",
+        visibleWhen: [{ field: "need_base", equals: "Yes" }],
+        options: [
+          { label: "-- Please Select --", value: "" },
+          { label: "Manual Base", value: "Manual" },
+          { label: "Power Base", value: "Power" }
+        ]
+      },
+      {
+        id: "motorhome_chassis",
+        type: "select",
+        label: "MOTORHOME CHASSIS:",
+        visibleWhen: [
+          { field: "need_base", equals: "Yes" },
+          { field: "motorhome_type", equals: "CLASS C" }
+        ],
+        options: [
+          { label: "-- Please Select --", value: "" },
+          { label: "Chevy - GMC Full Size Van", value: "Chevy" },
+          { label: "Ford E Series Van", value: "Ford" }
+        ]
+      },
+
+      // Middle & Rear bases (multi-select)
+      {
+        id: "middle_rear_bases",
+        type: "checkbox_group",
+        label: "MIDDLE AND REAR BASES:",
+        visibleWhen: [
+          { field: "need_base", equals: "Yes" },
+          { field: "seat_position", equals: "MiddleRear" }
+        ],
+        options: [
+          { label: "7\" Swivel Base", value: "7 Swivel Base", price: 137 },
+          { label: "10\" Swivel Base", value: "10 Swivel Base", price: 137 }
+        ]
+      },
+
+      // Available manual bases (multi-select)
+      {
+        id: "available_manual_bases",
+        type: "checkbox_group",
+        label: "AVAILABLE MANUAL BASES:",
+        visibleWhen: [
+          { field: "need_base", equals: "Yes" },
+          { field: "manual_or_power", equals: "Manual" }
+        ],
+        options: [
+          { label: "Driver Side 7\" Swivel Base", value: "Driver 7 Swivel Base", price: 140 },
+          { label: "Passenger Side 7\" Swivel Base", value: "Passenger 7 Swivel Base", price: 140 },
+          { label: "Driver Side 10\" Swivel Base", value: "Driver 10 Swivel Base", price: 140 },
+          { label: "Passenger Side 10\" Swivel Base", value: "Passenger 10 Swivel Base", price: 140 },
+          { label: "Driver Side Under Floor Replacement Kit", value: "Driver Under Floor Kit", price: 26 },
+          { label: "Passenger Side Under Floor Replacement Kit", value: "Passenger Under Floor Kit", price: 26 }
+        ]
+      },
+
+      // Available power bases (multi-select)
+      {
+        id: "available_power_bases",
+        type: "checkbox_group",
+        label: "AVAILABLE POWER BASES:",
+        visibleWhen: [
+          { field: "need_base", equals: "Yes" },
+          { field: "manual_or_power", equals: "Power" }
+        ],
+        options: [
+          { label: "Driver Side Power Base Stack", value: "Driver Power Base Stack", price: 785 },
+          { label: "Passenger Side Power Base Stack", value: "Passenger Power Base Stack", price: 785 }
+        ]
+      }
+    ]
+  };
+
+  // Use Theme Editor JSON only if it includes a fields array.
+  // This avoids treating "{}" as a valid config (which breaks logic/UI).
+  var parsedCfg = safeJsonParse(CONFIG_RAW);
+  var cfg =
+    (parsedCfg && Array.isArray(parsedCfg.fields) && parsedCfg.fields.length > 0)
+      ? parsedCfg
+      : DEFAULT_CONFIG;
+
+  // State
+  var state = {};
+
+  function getProductForm() {
+    return (
+      container.closest('form[action*="/cart/add"]') ||
+      document.querySelector('form[action*="/cart/add"]')
+    );
+  }
+
+  function setProperty(form, key, value) {
+    var name = 'properties[' + key + ']';
+    var existing = form.querySelector('input[name="' + name + '"]');
+    if (value) {
+      if (!existing) {
+        var inp = document.createElement('input');
+        inp.type = 'hidden';
+        inp.name = name;
+        inp.value = value;
+        form.appendChild(inp);
+      } else {
+        existing.value = value;
+      }
+    } else if (existing) {
+      existing.remove();
+    }
+  }
+
+  function meets(conds) {
+    if (!conds || conds.length === 0) return true;
+    for (var i = 0; i < conds.length; i++) {
+      var c = conds[i];
+      if ((state[c.field] || "") !== c.equals) return false;
+    }
+    return true;
+  }
+
+  function money(n) {
+    // display only; Shopify money formatting happens in checkout/cart
+    return '+$' + (Number(n || 0).toFixed(2));
+  }
+
+  function calcTotal() {
+    var total = 0;
+    (cfg.fields || []).forEach(function (f) {
+      if (!meets(f.visibleWhen)) return;
+      if (f.type === 'checkbox_group') {
+        var chosen = state[f.id] || [];
+        (f.options || []).forEach(function (opt) {
+          if (chosen.indexOf(opt.value) !== -1) total += Number(opt.price || 0);
+        });
+      }
+    });
+    return total;
+  }
+
+  function syncProperties() {
+    var form = getProductForm();
+    if (!form) return;
+
+    // Write selected values as readable properties
+    (cfg.fields || []).forEach(function (f) {
+      var key = PROPERTY_PREFIX + ': ' + f.label;
+      if (!meets(f.visibleWhen)) {
+        setProperty(form, key, null);
+        return;
+      }
+      if (f.type === 'checkbox_group') {
+        var chosen = state[f.id] || [];
+        setProperty(form, key, chosen.length ? chosen.join(', ') : null);
+      } else {
+        setProperty(form, key, state[f.id] || null);
+      }
+    });
+
+    var total = calcTotal();
+    setProperty(form, 'Base Config Total', total > 0 ? ('Base Config [ +$' + total.toFixed(2) + ' ]') : null);
+
+    hintEl.textContent = total > 0 ? ('Selected add-ons: ' + money(total)) : '';
+  }
+
+  function render() {
+    mount.innerHTML = '';
+
+    (cfg.fields || []).forEach(function (f) {
+      if (!meets(f.visibleWhen)) return;
+
+      var wrap = document.createElement('div');
+      wrap.style.marginBottom = '12px';
+
+      var label = document.createElement('div');
+      label.textContent = f.label;
+      label.style.fontSize = '13px';
+      label.style.fontWeight = '600';
+      label.style.color = '#222';
+      label.style.marginBottom = '6px';
+      wrap.appendChild(label);
+
+      if (f.type === 'select') {
+        var sel = document.createElement('select');
+        sel.style.width = '100%';
+        sel.style.padding = '10px 12px';
+        sel.style.border = '1px solid #ddd';
+        sel.style.background = '#fff';
+        (f.options || []).forEach(function (opt) {
+          var o = document.createElement('option');
+          o.value = opt.value;
+          o.textContent = opt.label;
+          sel.appendChild(o);
+        });
+        // Set value AFTER options exist, so the UI matches state.
+        sel.value = state[f.id] || '';
+        sel.addEventListener('change', function () {
+          state[f.id] = sel.value;
+          // when upstream changes, downstream checkbox groups should reset if hidden
+          (cfg.fields || []).forEach(function (ff) {
+            if (!meets(ff.visibleWhen)) state[ff.id] = (ff.type === 'checkbox_group' ? [] : '');
+          });
+          render();
+          syncProperties();
+        });
+        wrap.appendChild(sel);
+      }
+
+      if (f.type === 'radio') {
+        var row = document.createElement('div');
+        row.style.display = 'grid';
+        row.style.gridTemplateColumns = '1fr 1fr';
+        row.style.gap = '8px';
+
+        (f.options || []).forEach(function (opt) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = opt.label;
+          btn.style.padding = '10px 12px';
+          btn.style.border = '1px solid #ddd';
+          btn.style.background = (state[f.id] === opt.value) ? '#efe9e4' : '#fff';
+          btn.style.cursor = 'pointer';
+          btn.addEventListener('click', function () {
+            // click again to deselect
+            state[f.id] = (state[f.id] === opt.value) ? '' : opt.value;
+            render();
+            syncProperties();
+          });
+          row.appendChild(btn);
+        });
+
+        wrap.appendChild(row);
+      }
+
+      if (f.type === 'checkbox_group') {
+        var list = document.createElement('div');
+        list.style.display = 'grid';
+        list.style.gridTemplateColumns = '1fr';
+        list.style.gap = '6px';
+        var chosen = state[f.id] || [];
+
+        (f.options || []).forEach(function (opt) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.style.display = 'flex';
+          btn.style.alignItems = 'center';
+          btn.style.justifyContent = 'space-between';
+          btn.style.gap = '10px';
+          btn.style.padding = '10px 12px';
+          btn.style.border = '1px solid #ddd';
+          btn.style.cursor = 'pointer';
+          btn.style.background = (chosen.indexOf(opt.value) !== -1) ? '#efe9e4' : '#fff';
+          btn.innerHTML = '<span style="text-align:left;flex:1;">' +
+            opt.label +
+            '</span><strong style="white-space:nowrap;color:#555;">' + money(opt.price || 0) + '</strong>';
+
+          btn.addEventListener('click', function () {
+            var arr = state[f.id] || [];
+            var idx = arr.indexOf(opt.value);
+            if (idx === -1) arr.push(opt.value);
+            else arr.splice(idx, 1);
+            state[f.id] = arr;
+            render();
+            syncProperties();
+          });
+
+          list.appendChild(btn);
+        });
+
+        wrap.appendChild(list);
+      }
+
+      mount.appendChild(wrap);
+    });
+  }
+
+  // Intercept fetch/XHR for AJAX themes
+  if (!window.__bcFetchPatched) {
+    window.__bcFetchPatched = true;
+    var origFetch = window.fetch;
+    window.fetch = function (resource, options) {
+      var url = (typeof resource === 'string') ? resource : (resource && resource.url) || '';
+      if (url.indexOf('/cart/add') !== -1) {
+        options = options || {};
+        try {
+          var body = options.body;
+          var props = collectPropsForAjax();
+          if (body instanceof FormData) {
+            Object.keys(props).forEach(function (k) { body.set('properties[' + k + ']', props[k]); });
+          } else if (typeof body === 'string') {
+            try {
+              var parsed = JSON.parse(body);
+              parsed.properties = Object.assign({}, parsed.properties || {}, props);
+              options.body = JSON.stringify(parsed);
+            } catch (e) {}
+          }
+        } catch (e) {}
+      }
+      return origFetch.call(this, resource, options);
+    };
+    var OrigXHR = window.XMLHttpRequest;
+    var origOpen = OrigXHR.prototype.open;
+    var origSend = OrigXHR.prototype.send;
+    OrigXHR.prototype.open = function (method, url) { this._bcUrl = url || ''; return origOpen.apply(this, arguments); };
+    OrigXHR.prototype.send = function (body) {
+      if (this._bcUrl && this._bcUrl.indexOf('/cart/add') !== -1 && body instanceof FormData) {
+        try {
+          var props = collectPropsForAjax();
+          Object.keys(props).forEach(function (k) { body.set('properties[' + k + ']', props[k]); });
+        } catch (e) {}
+      }
+      return origSend.call(this, body);
+    };
+  }
+
+  function collectPropsForAjax() {
+    var out = {};
+    // mirror syncProperties() keys
+    (cfg.fields || []).forEach(function (f) {
+      var key = PROPERTY_PREFIX + ': ' + f.label;
+      if (!meets(f.visibleWhen)) return;
+      if (f.type === 'checkbox_group') {
+        var chosen = state[f.id] || [];
+        if (chosen.length) out[key] = chosen.join(', ');
+      } else {
+        if (state[f.id]) out[key] = state[f.id];
+      }
+    });
+    var total = calcTotal();
+    if (total > 0) out['Base Config Total'] = 'Base Config [ +$' + total.toFixed(2) + ' ]';
+    return out;
+  }
+
+  render();
+  syncProperties();
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Base configurator",
+  "target": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "default": "Base configurator"
+    },
+    {
+      "type": "text",
+      "id": "property_prefix",
+      "label": "Line item property prefix",
+      "default": "Base Config"
+    },
+    {
+      "type": "textarea",
+      "id": "config_json",
+      "label": "Config JSON (optional)",
+      "default": "{}"
+    }
+  ]
+}
+{% endschema %}
+

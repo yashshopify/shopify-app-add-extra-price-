@@ -134,37 +134,30 @@
 
 <script>
 (function () {
-  var container = document.getElementById('shipping-protection-{{ block.id }}');
+  var blockId = '{{ block.id }}';
+  var container = document.getElementById('shipping-protection-' + blockId);
   if (!container) return;
 
-  function getProductForm() {
-    return (
-      container.closest('form[action="/cart/add"]') ||
-      document.querySelector('form[action="/cart/add"]')
-    );
+  // ─── State: tracks the currently selected property values ──────────────────
+  var spState = {
+    'Shipping Protection': null,
+    'Signature Required': null,
+    'Fragile Handling': null
+  };
+
+  // ─── Read the currently checked radio on page load ─────────────────────────
+  var checkedRadio = container.querySelector('input[type="radio"]:checked');
+  if (checkedRadio) {
+    var checkedLabel = checkedRadio.closest('label');
+    var initialValue = checkedLabel ? (checkedLabel.dataset.value || null) : null;
+    spState['Shipping Protection'] = initialValue || null;
   }
 
-  function setProperty(form, key, value) {
-    var existing = form.querySelector('input[name="properties[' + key + ']"]');
-    if (value) {
-      if (!existing) {
-        var input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = 'properties[' + key + ']';
-        input.value = value;
-        form.appendChild(input);
-      } else {
-        existing.value = value;
-      }
-    } else {
-      if (existing) existing.remove();
-    }
-  }
-
+  // ─── Highlight helpers ─────────────────────────────────────────────────────
   function highlightSelected(selectedLabel) {
-    container.querySelectorAll('.sp-option').forEach(function (label) {
-      label.style.borderColor = '#e0e0e0';
-      label.style.background = '#fff';
+    container.querySelectorAll('.sp-option').forEach(function (lbl) {
+      lbl.style.borderColor = '#e0e0e0';
+      lbl.style.background = '#fff';
     });
     if (selectedLabel) {
       selectedLabel.style.borderColor = '#000';
@@ -177,31 +170,146 @@
     labelEl.style.background  = checked ? '#f5f5f5' : '#fff';
   }
 
-  // Radio buttons — Shipping Protection tier
+  // ─── Radio buttons — Shipping Protection tier ──────────────────────────────
   container.querySelectorAll('input[type="radio"]').forEach(function (radio) {
     radio.addEventListener('change', function () {
-      var form = getProductForm();
-      if (!form) return;
+      if (!radio.checked) return;
       var label = radio.closest('label');
-      var propertyValue = label ? label.dataset.value : '';
-      setProperty(form, 'Shipping Protection', propertyValue || null);
-      highlightSelected(propertyValue ? label : null);
+      var val = (label && label.dataset.value) ? label.dataset.value : null;
+      spState['Shipping Protection'] = val;
+      highlightSelected(val ? label : null);
+      syncFormInputs();
     });
   });
 
-  // Checkboxes — independent add-ons
+  // ─── Checkboxes — independent add-ons ─────────────────────────────────────
   container.querySelectorAll('.sp-checkbox').forEach(function (labelEl) {
     var checkbox = labelEl.querySelector('input[type="checkbox"]');
     if (!checkbox) return;
     checkbox.addEventListener('change', function () {
-      var form = getProductForm();
-      if (!form) return;
-      var key   = labelEl.dataset.key;
-      var value = checkbox.checked ? labelEl.dataset.value : null;
-      setProperty(form, key, value);
+      var key = labelEl.dataset.key;
+      spState[key] = checkbox.checked ? (labelEl.dataset.value || null) : null;
       highlightCheckbox(labelEl, checkbox.checked);
+      syncFormInputs();
     });
   });
+
+  // ─── Sync state into hidden form inputs (for traditional form submits) ─────
+  function getProductForm() {
+    // Use *="/cart/add" to handle locale-prefixed paths like /en/cart/add
+    return (
+      container.closest('form[action*="/cart/add"]') ||
+      document.querySelector('form[action*="/cart/add"]')
+    );
+  }
+
+  function syncFormInputs() {
+    var form = getProductForm();
+    if (!form) return;
+    Object.keys(spState).forEach(function (key) {
+      var inputName = 'properties[' + key + ']';
+      var existing = form.querySelector('input[name="' + inputName + '"]');
+      var val = spState[key];
+      if (val) {
+        if (existing) {
+          existing.value = val;
+        } else {
+          var inp = document.createElement('input');
+          inp.type = 'hidden';
+          inp.name = inputName;
+          inp.value = val;
+          form.appendChild(inp);
+        }
+      } else {
+        if (existing) existing.remove();
+      }
+    });
+  }
+
+  // ─── Intercept fetch to inject properties into /cart/add.js AJAX requests ──
+  // Many themes bypass the form element entirely and call fetch('/cart/add.js')
+  // directly. We intercept those calls and inject our properties.
+  if (!window.__spFetchPatched) {
+    window.__spFetchPatched = true;
+    var originalFetch = window.fetch;
+    window.fetch = function (resource, options) {
+      var url = (typeof resource === 'string') ? resource : (resource && resource.url) || '';
+      if (url.indexOf('/cart/add') !== -1) {
+        options = options || {};
+        try {
+          var body = options.body;
+          // Case 1: body is FormData — append our properties
+          if (body instanceof FormData) {
+            var props = collectActiveProperties();
+            Object.keys(props).forEach(function (key) {
+              body.set('properties[' + key + ']', props[key]);
+            });
+          }
+          // Case 2: body is a JSON string — parse, merge, re-stringify
+          else if (typeof body === 'string') {
+            try {
+              var parsed = JSON.parse(body);
+              var props = collectActiveProperties();
+              if (Object.keys(props).length > 0) {
+                parsed.properties = Object.assign({}, parsed.properties || {}, props);
+                options.body = JSON.stringify(parsed);
+              }
+            } catch (e) { /* not JSON, skip */ }
+          }
+        } catch (e) { /* never break the page */ }
+      }
+      return originalFetch.call(this, resource, options);
+    };
+
+    // Also intercept XMLHttpRequest (used by some older themes)
+    var OrigXHR = window.XMLHttpRequest;
+    var XHRProtoSend = OrigXHR.prototype.send;
+    var XHRProtoOpen = OrigXHR.prototype.open;
+    OrigXHR.prototype.open = function (method, url) {
+      this._spUrl = url || '';
+      return XHRProtoOpen.apply(this, arguments);
+    };
+    OrigXHR.prototype.send = function (body) {
+      if (this._spUrl && this._spUrl.indexOf('/cart/add') !== -1 && body instanceof FormData) {
+        try {
+          var props = collectActiveProperties();
+          Object.keys(props).forEach(function (key) {
+            body.set('properties[' + key + ']', props[key]);
+          });
+        } catch (e) { /* never break */ }
+      }
+      return XHRProtoSend.call(this, body);
+    };
+  }
+
+  // Returns only the currently-active (non-null) property values
+  function collectActiveProperties() {
+    var out = {};
+    // Find the container again (re-fetch in case DOM changed)
+    var c = document.getElementById('shipping-protection-' + blockId);
+    if (!c) return out;
+
+    // Radio value
+    var radio = c.querySelector('input[type="radio"]:checked');
+    if (radio) {
+      var lbl = radio.closest('label');
+      var val = (lbl && lbl.dataset.value) ? lbl.dataset.value : null;
+      if (val) out['Shipping Protection'] = val;
+    }
+
+    // Checkbox values
+    c.querySelectorAll('.sp-checkbox').forEach(function (labelEl) {
+      var cb = labelEl.querySelector('input[type="checkbox"]');
+      if (cb && cb.checked && labelEl.dataset.key && labelEl.dataset.value) {
+        out[labelEl.dataset.key] = labelEl.dataset.value;
+      }
+    });
+
+    return out;
+  }
+
+  // Initial sync for page-load state
+  syncFormInputs();
 })();
 </script>
 

@@ -30,6 +30,9 @@
     "@shopify/shopify_function": "^2.0.1"
   },
   "devDependencies": {
+    "@graphql-codegen/cli": "^6.2.1",
+    "@graphql-codegen/typescript": "^5.0.9",
+    "@graphql-codegen/typescript-operations": "^5.0.9",
     "@shopify/shopify-function-test-helpers": "^1.0.0",
     "vitest": "^3.2.4"
   }
